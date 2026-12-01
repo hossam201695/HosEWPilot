@@ -57,6 +57,9 @@ App::~App() {
 }
 
 bool App::init(HINSTANCE hInst, const std::wstring& initialPath) {
+    // Set explicit AppUserModelID so Windows Taskbar uses this binary's own fresh icon rather than stale path/shortcut cache!
+    SetCurrentProcessExplicitAppUserModelID(L"HosEW.Pilot.FileManager.v1");
+
     hInst_ = hInst;
     g_appInstance = this;
     cfg_ = load_config();
@@ -67,12 +70,22 @@ bool App::init(HINSTANCE hInst, const std::wstring& initialPath) {
     media_thumbs_init();
     folder_size_cache_load_disk();
 
+    HICON hIconBig = (HICON)LoadImageW(
+        hInst, MAKEINTRESOURCEW(101), IMAGE_ICON,
+        GetSystemMetrics(SM_CXICON), GetSystemMetrics(SM_CYICON), LR_DEFAULTCOLOR | LR_SHARED
+    );
+    HICON hIconSmall = (HICON)LoadImageW(
+        hInst, MAKEINTRESOURCEW(101), IMAGE_ICON,
+        GetSystemMetrics(SM_CXSMICON), GetSystemMetrics(SM_CYSMICON), LR_DEFAULTCOLOR | LR_SHARED
+    );
+
     WNDCLASSEXW wc{};
     wc.cbSize = sizeof(wc);
     wc.style = CS_DBLCLKS;
     wc.lpfnWndProc = MainWndProc;
     wc.hInstance = hInst;
-    wc.hIcon = LoadIconW(hInst, MAKEINTRESOURCEW(101));
+    wc.hIcon = hIconBig;
+    wc.hIconSm = hIconSmall;
     wc.hCursor = LoadCursorW(nullptr, IDC_ARROW);
     wc.lpszClassName = L"HosEWPilotMainWindow";
     RegisterClassExW(&wc);
@@ -84,6 +97,9 @@ bool App::init(HINSTANCE hInst, const std::wstring& initialPath) {
         nullptr, nullptr, hInst, this
     );
     if (!hwnd_) return false;
+
+    if (hIconBig)   SendMessageW(hwnd_, WM_SETICON, ICON_BIG,   (LPARAM)hIconBig);
+    if (hIconSmall) SendMessageW(hwnd_, WM_SETICON, ICON_SMALL, (LPARAM)hIconSmall);
 
     // Windows 11 Dark Titlebar & Rounded Corners
     BOOL dark = (cfg_.theme != ThemeKind::CleanLight) ? TRUE : FALSE;
