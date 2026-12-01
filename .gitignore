@@ -1,0 +1,18 @@
+# Build artifacts
+build/
+*.obj
+*.res
+*.pdb
+*.ilk
+*.exp
+*.lib
+*.exe
+*.zip
+
+# IDE / User files
+.vs/
+*.user
+*.suo
+*.log
+Thumbs.db
+Desktop.ini
